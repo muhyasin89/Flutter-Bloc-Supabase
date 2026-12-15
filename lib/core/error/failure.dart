@@ -1,19 +1,22 @@
 import 'package:equatable/equatable.dart';
 
-abstract class Failure extends Equatable  {
+abstract class Failure extends Equatable {
+  final String message;
+
+  const Failure([this.message = 'Unexpected error']);
+
   @override
-
-  List<Object?> get props => [];
+  List<Object?> get props => [message];
 }
 
-class ServerFailure extends Failure{
-
+class ServerFailure extends Failure {
+  const ServerFailure([super.message = 'Server failure']);
 }
 
-class CacheFailure extends Failure{
-
+class CacheFailure extends Failure {
+  const CacheFailure([super.message = 'Cache failure']);
 }
 
-class InvalidCredentialFailure extends Failure{
-
+class InvalidCredentialFailure extends Failure {
+  const InvalidCredentialFailure([super.message = 'Invalid credentials']);
 }

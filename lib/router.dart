@@ -1,12 +1,20 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:pacak/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:pacak/features/auth/presentation/bloc/auth_state.dart';
 import 'package:pacak/features/auth/presentation/pages/home_page.dart';
 import 'package:pacak/features/auth/presentation/pages/login_page.dart';
 import 'package:pacak/features/auth/presentation/pages/splash_page.dart';
+import 'package:pacak/features/category/presentation/bloc/category_bloc.dart';
+import 'package:pacak/features/category/presentation/pages/category_page.dart';
+import 'package:pacak/features/inventory/presentation/bloc/inventory_bloc.dart';
+import 'package:pacak/features/inventory/presentation/pages/inventory_page.dart';
+import 'package:pacak/features/product/presentation/bloc/product_bloc.dart';
+import 'package:pacak/features/product/presentation/pages/product_page.dart';
+import 'package:pacak/injection_container.dart' as di;
 
 class AppRouter {
   final AuthBloc authBloc;
@@ -45,6 +53,27 @@ class AppRouter {
       GoRoute(
         path: '/home',
         builder: (context, state) => const HomePage(),
+      ),
+      GoRoute(
+        path: '/categories',
+        builder: (context, state) => BlocProvider(
+          create: (_) => di.sl<CategoryBloc>(),
+          child: const CategoryPage(),
+        ),
+      ),
+      GoRoute(
+        path: '/products',
+        builder: (context, state) => BlocProvider(
+          create: (_) => di.sl<ProductBloc>(),
+          child: const ProductPage(),
+        ),
+      ),
+      GoRoute(
+        path: '/inventory',
+        builder: (context, state) => BlocProvider(
+          create: (_) => di.sl<InventoryBloc>(),
+          child: const InventoryPage(),
+        ),
       ),
     ],
   );
