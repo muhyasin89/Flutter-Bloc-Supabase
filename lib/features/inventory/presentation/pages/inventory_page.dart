@@ -19,132 +19,44 @@ class _InventoryPageState extends State<InventoryPage> {
     context.read<InventoryBloc>().add(const LoadInventoryRequested());
   }
 
-  Future<void> _showFormDialog({InventoryEntity? existing}) async {
-    final formKey = GlobalKey<FormState>();
-    final productIdController = TextEditingController(
-      text: existing?.productId.toString() ?? '',
-    );
-    final warehouseIdController = TextEditingController(
-      text: existing?.warehouseId.toString() ?? '',
-    );
-    final onHandController = TextEditingController(
-      text: existing?.qualityOnHand ?? '',
-    );
-    final reserveController = TextEditingController(
-      text: existing?.qualityReserve ?? '',
-    );
-    final reorderController = TextEditingController(
-      text: existing?.reorderLevel ?? '',
-    );
-
+  Future<void> _showFormDialog({InventoryEntity? existing}) {
     final bloc = context.read<InventoryBloc>();
-    await showDialog<void>(
+    return showDialog<void>(
       context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          title: Text(existing == null ? 'New Inventory' : 'Edit Inventory'),
-          content: Form(
-            key: formKey,
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TextFormField(
-                    controller: productIdController,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(labelText: 'Product ID'),
-                    validator: (v) => int.tryParse(v?.trim() ?? '') == null
-                        ? 'Must be an integer'
-                        : null,
-                  ),
-                  TextFormField(
-                    controller: warehouseIdController,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      labelText: 'Warehouse ID',
-                    ),
-                    validator: (v) => int.tryParse(v?.trim() ?? '') == null
-                        ? 'Must be an integer'
-                        : null,
-                  ),
-                  TextFormField(
-                    controller: onHandController,
-                    decoration: const InputDecoration(
-                      labelText: 'Quantity On Hand',
-                    ),
-                  ),
-                  TextFormField(
-                    controller: reserveController,
-                    decoration: const InputDecoration(
-                      labelText: 'Quantity Reserve',
-                    ),
-                  ),
-                  TextFormField(
-                    controller: reorderController,
-                    decoration: const InputDecoration(
-                      labelText: 'Reorder Level',
-                    ),
-                  ),
-                ],
+      builder: (_) => _InventoryFormDialog(
+        existing: existing,
+        onSubmit: ({
+          required int productId,
+          required int warehouseId,
+          String? qualityOnHand,
+          String? qualityReserve,
+          String? reorderLevel,
+        }) {
+          if (existing == null) {
+            bloc.add(
+              CreateInventoryRequested(
+                productId: productId,
+                warehouseId: warehouseId,
+                qualityOnHand: qualityOnHand,
+                qualityReserve: qualityReserve,
+                reorderLevel: reorderLevel,
               ),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('Cancel'),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                if (!formKey.currentState!.validate()) return;
-                final productId = int.parse(productIdController.text.trim());
-                final warehouseId =
-                    int.parse(warehouseIdController.text.trim());
-                final onHand = _nullIfEmpty(onHandController.text);
-                final reserve = _nullIfEmpty(reserveController.text);
-                final reorder = _nullIfEmpty(reorderController.text);
-
-                if (existing == null) {
-                  bloc.add(
-                    CreateInventoryRequested(
-                      productId: productId,
-                      warehouseId: warehouseId,
-                      qualityOnHand: onHand,
-                      qualityReserve: reserve,
-                      reorderLevel: reorder,
-                    ),
-                  );
-                } else {
-                  bloc.add(
-                    UpdateInventoryRequested(
-                      id: existing.id,
-                      productId: productId,
-                      warehouseId: warehouseId,
-                      qualityOnHand: onHand,
-                      qualityReserve: reserve,
-                      reorderLevel: reorder,
-                    ),
-                  );
-                }
-                Navigator.of(dialogContext).pop();
-              },
-              child: Text(existing == null ? 'Create' : 'Save'),
-            ),
-          ],
-        );
-      },
+            );
+          } else {
+            bloc.add(
+              UpdateInventoryRequested(
+                id: existing.id,
+                productId: productId,
+                warehouseId: warehouseId,
+                qualityOnHand: qualityOnHand,
+                qualityReserve: qualityReserve,
+                reorderLevel: reorderLevel,
+              ),
+            );
+          }
+        },
+      ),
     );
-
-    productIdController.dispose();
-    warehouseIdController.dispose();
-    onHandController.dispose();
-    reserveController.dispose();
-    reorderController.dispose();
-  }
-
-  String? _nullIfEmpty(String value) {
-    final trimmed = value.trim();
-    return trimmed.isEmpty ? null : trimmed;
   }
 
   @override
@@ -228,6 +140,140 @@ class _InventoryPageState extends State<InventoryPage> {
           );
         },
       ),
+    );
+  }
+}
+
+class _InventoryFormDialog extends StatefulWidget {
+  final InventoryEntity? existing;
+  final void Function({
+    required int productId,
+    required int warehouseId,
+    String? qualityOnHand,
+    String? qualityReserve,
+    String? reorderLevel,
+  }) onSubmit;
+
+  const _InventoryFormDialog({
+    required this.existing,
+    required this.onSubmit,
+  });
+
+  @override
+  State<_InventoryFormDialog> createState() => _InventoryFormDialogState();
+}
+
+class _InventoryFormDialogState extends State<_InventoryFormDialog> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _productIdController;
+  late final TextEditingController _warehouseIdController;
+  late final TextEditingController _onHandController;
+  late final TextEditingController _reserveController;
+  late final TextEditingController _reorderController;
+
+  @override
+  void initState() {
+    super.initState();
+    final existing = widget.existing;
+    _productIdController = TextEditingController(
+      text: existing?.productId.toString() ?? '',
+    );
+    _warehouseIdController = TextEditingController(
+      text: existing?.warehouseId.toString() ?? '',
+    );
+    _onHandController = TextEditingController(
+      text: existing?.qualityOnHand ?? '',
+    );
+    _reserveController = TextEditingController(
+      text: existing?.qualityReserve ?? '',
+    );
+    _reorderController = TextEditingController(
+      text: existing?.reorderLevel ?? '',
+    );
+  }
+
+  @override
+  void dispose() {
+    _productIdController.dispose();
+    _warehouseIdController.dispose();
+    _onHandController.dispose();
+    _reserveController.dispose();
+    _reorderController.dispose();
+    super.dispose();
+  }
+
+  String? _nullIfEmpty(String value) {
+    final trimmed = value.trim();
+    return trimmed.isEmpty ? null : trimmed;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isNew = widget.existing == null;
+    return AlertDialog(
+      title: Text(isNew ? 'New Inventory' : 'Edit Inventory'),
+      content: Form(
+        key: _formKey,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                controller: _productIdController,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(labelText: 'Product ID'),
+                validator: (v) => int.tryParse(v?.trim() ?? '') == null
+                    ? 'Must be an integer'
+                    : null,
+              ),
+              TextFormField(
+                controller: _warehouseIdController,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(labelText: 'Warehouse ID'),
+                validator: (v) => int.tryParse(v?.trim() ?? '') == null
+                    ? 'Must be an integer'
+                    : null,
+              ),
+              TextFormField(
+                controller: _onHandController,
+                decoration: const InputDecoration(
+                  labelText: 'Quantity On Hand',
+                ),
+              ),
+              TextFormField(
+                controller: _reserveController,
+                decoration: const InputDecoration(
+                  labelText: 'Quantity Reserve',
+                ),
+              ),
+              TextFormField(
+                controller: _reorderController,
+                decoration: const InputDecoration(labelText: 'Reorder Level'),
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        ElevatedButton(
+          onPressed: () {
+            if (!_formKey.currentState!.validate()) return;
+            widget.onSubmit(
+              productId: int.parse(_productIdController.text.trim()),
+              warehouseId: int.parse(_warehouseIdController.text.trim()),
+              qualityOnHand: _nullIfEmpty(_onHandController.text),
+              qualityReserve: _nullIfEmpty(_reserveController.text),
+              reorderLevel: _nullIfEmpty(_reorderController.text),
+            );
+            Navigator.of(context).pop();
+          },
+          child: Text(isNew ? 'Create' : 'Save'),
+        ),
+      ],
     );
   }
 }

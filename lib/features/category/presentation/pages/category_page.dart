@@ -19,97 +19,34 @@ class _CategoryPageState extends State<CategoryPage> {
     context.read<CategoryBloc>().add(const LoadCategoriesRequested());
   }
 
-  Future<void> _showFormDialog({CategoryEntity? existing}) async {
-    final formKey = GlobalKey<FormState>();
-    final nameController = TextEditingController(text: existing?.name ?? '');
-    final descController = TextEditingController(
-      text: existing?.description ?? '',
-    );
-    final parentIdController = TextEditingController(
-      text: existing?.parentID?.toString() ?? '',
-    );
-
+  Future<void> _showFormDialog({CategoryEntity? existing}) {
     final bloc = context.read<CategoryBloc>();
-    await showDialog<void>(
+    return showDialog<void>(
       context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          title: Text(existing == null ? 'New Category' : 'Edit Category'),
-          content: Form(
-            key: formKey,
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TextFormField(
-                    controller: nameController,
-                    decoration: const InputDecoration(labelText: 'Name'),
-                    validator: (v) =>
-                        v == null || v.trim().isEmpty ? 'Required' : null,
-                  ),
-                  TextFormField(
-                    controller: descController,
-                    decoration: const InputDecoration(labelText: 'Description'),
-                  ),
-                  TextFormField(
-                    controller: parentIdController,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      labelText: 'Parent ID (optional)',
-                    ),
-                    validator: (v) {
-                      if (v == null || v.trim().isEmpty) return null;
-                      return int.tryParse(v.trim()) == null
-                          ? 'Must be an integer'
-                          : null;
-                    },
-                  ),
-                ],
+      builder: (_) => _CategoryFormDialog(
+        existing: existing,
+        onSubmit: (name, description, parentID) {
+          if (existing == null) {
+            bloc.add(
+              CreateCategoryRequested(
+                name: name,
+                description: description,
+                parentID: parentID,
               ),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('Cancel'),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                if (!formKey.currentState!.validate()) return;
-                final parentText = parentIdController.text.trim();
-                final parentID =
-                    parentText.isEmpty ? null : int.parse(parentText);
-
-                if (existing == null) {
-                  bloc.add(
-                    CreateCategoryRequested(
-                      name: nameController.text.trim(),
-                      description: descController.text.trim(),
-                      parentID: parentID,
-                    ),
-                  );
-                } else {
-                  bloc.add(
-                    UpdateCategoryRequested(
-                      id: existing.id,
-                      name: nameController.text.trim(),
-                      description: descController.text.trim(),
-                      parentID: parentID,
-                    ),
-                  );
-                }
-                Navigator.of(dialogContext).pop();
-              },
-              child: Text(existing == null ? 'Create' : 'Save'),
-            ),
-          ],
-        );
-      },
+            );
+          } else {
+            bloc.add(
+              UpdateCategoryRequested(
+                id: existing.id,
+                name: name,
+                description: description,
+                parentID: parentID,
+              ),
+            );
+          }
+        },
+      ),
     );
-
-    nameController.dispose();
-    descController.dispose();
-    parentIdController.dispose();
   }
 
   @override
@@ -193,6 +130,107 @@ class _CategoryPageState extends State<CategoryPage> {
           );
         },
       ),
+    );
+  }
+}
+
+class _CategoryFormDialog extends StatefulWidget {
+  final CategoryEntity? existing;
+  final void Function(String name, String description, int? parentID) onSubmit;
+
+  const _CategoryFormDialog({
+    required this.existing,
+    required this.onSubmit,
+  });
+
+  @override
+  State<_CategoryFormDialog> createState() => _CategoryFormDialogState();
+}
+
+class _CategoryFormDialogState extends State<_CategoryFormDialog> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _nameController;
+  late final TextEditingController _descController;
+  late final TextEditingController _parentIdController;
+
+  @override
+  void initState() {
+    super.initState();
+    _nameController = TextEditingController(text: widget.existing?.name ?? '');
+    _descController = TextEditingController(
+      text: widget.existing?.description ?? '',
+    );
+    _parentIdController = TextEditingController(
+      text: widget.existing?.parentID?.toString() ?? '',
+    );
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _descController.dispose();
+    _parentIdController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isNew = widget.existing == null;
+    return AlertDialog(
+      title: Text(isNew ? 'New Category' : 'Edit Category'),
+      content: Form(
+        key: _formKey,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                controller: _nameController,
+                decoration: const InputDecoration(labelText: 'Name'),
+                validator: (v) =>
+                    v == null || v.trim().isEmpty ? 'Required' : null,
+              ),
+              TextFormField(
+                controller: _descController,
+                decoration: const InputDecoration(labelText: 'Description'),
+              ),
+              TextFormField(
+                controller: _parentIdController,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Parent ID (optional)',
+                ),
+                validator: (v) {
+                  if (v == null || v.trim().isEmpty) return null;
+                  return int.tryParse(v.trim()) == null
+                      ? 'Must be an integer'
+                      : null;
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        ElevatedButton(
+          onPressed: () {
+            if (!_formKey.currentState!.validate()) return;
+            final parentText = _parentIdController.text.trim();
+            final parentID = parentText.isEmpty ? null : int.parse(parentText);
+            widget.onSubmit(
+              _nameController.text.trim(),
+              _descController.text.trim(),
+              parentID,
+            );
+            Navigator.of(context).pop();
+          },
+          child: Text(isNew ? 'Create' : 'Save'),
+        ),
+      ],
     );
   }
 }

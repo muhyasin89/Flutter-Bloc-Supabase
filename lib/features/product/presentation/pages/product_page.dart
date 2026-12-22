@@ -19,164 +19,53 @@ class _ProductPageState extends State<ProductPage> {
     context.read<ProductBloc>().add(const LoadProductsRequested());
   }
 
-  Future<void> _showFormDialog({ProductEntity? existing}) async {
-    final formKey = GlobalKey<FormState>();
-    final skuController = TextEditingController(text: existing?.sku ?? '');
-    final nameController = TextEditingController(text: existing?.name ?? '');
-    final descController = TextEditingController(
-      text: existing?.description ?? '',
-    );
-    final categoryIdController = TextEditingController(
-      text: existing?.categoryID ?? '',
-    );
-    final unitController = TextEditingController(
-      text: existing?.unitOfMeasure ?? 'pcs',
-    );
-    final costController = TextEditingController(
-      text: existing?.costPrice.toString() ?? '0',
-    );
-    final sellingController = TextEditingController(
-      text: existing?.sellingPrice.toString() ?? '0',
-    );
-    var isActive = existing?.isActive ?? true;
-
+  Future<void> _showFormDialog({ProductEntity? existing}) {
     final bloc = context.read<ProductBloc>();
-    await showDialog<void>(
+    return showDialog<void>(
       context: context,
-      builder: (dialogContext) {
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            return AlertDialog(
-              title: Text(existing == null ? 'New Product' : 'Edit Product'),
-              content: Form(
-                key: formKey,
-                child: SingleChildScrollView(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      TextFormField(
-                        controller: skuController,
-                        decoration: const InputDecoration(labelText: 'SKU'),
-                        validator: (v) =>
-                            v == null || v.trim().isEmpty ? 'Required' : null,
-                      ),
-                      TextFormField(
-                        controller: nameController,
-                        decoration: const InputDecoration(labelText: 'Name'),
-                        validator: (v) =>
-                            v == null || v.trim().isEmpty ? 'Required' : null,
-                      ),
-                      TextFormField(
-                        controller: descController,
-                        decoration: const InputDecoration(
-                          labelText: 'Description',
-                        ),
-                      ),
-                      TextFormField(
-                        controller: categoryIdController,
-                        decoration: const InputDecoration(
-                          labelText: 'Category ID',
-                        ),
-                        validator: (v) =>
-                            v == null || v.trim().isEmpty ? 'Required' : null,
-                      ),
-                      TextFormField(
-                        controller: unitController,
-                        decoration: const InputDecoration(
-                          labelText: 'Unit of Measure',
-                        ),
-                        validator: (v) =>
-                            v == null || v.trim().isEmpty ? 'Required' : null,
-                      ),
-                      TextFormField(
-                        controller: costController,
-                        keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                          labelText: 'Cost Price',
-                        ),
-                        validator: (v) => int.tryParse(v?.trim() ?? '') == null
-                            ? 'Must be an integer'
-                            : null,
-                      ),
-                      TextFormField(
-                        controller: sellingController,
-                        keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                          labelText: 'Selling Price',
-                        ),
-                        validator: (v) => int.tryParse(v?.trim() ?? '') == null
-                            ? 'Must be an integer'
-                            : null,
-                      ),
-                      SwitchListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: const Text('Active'),
-                        value: isActive,
-                        onChanged: (value) =>
-                            setDialogState(() => isActive = value),
-                      ),
-                    ],
-                  ),
-                ),
+      builder: (_) => _ProductFormDialog(
+        existing: existing,
+        onSubmit: ({
+          required String sku,
+          required String name,
+          required String description,
+          required String categoryID,
+          required String unitOfMeasure,
+          required int costPrice,
+          required int sellingPrice,
+          required bool isActive,
+        }) {
+          if (existing == null) {
+            bloc.add(
+              CreateProductRequested(
+                sku: sku,
+                name: name,
+                description: description,
+                categoryID: categoryID,
+                unitOfMeasure: unitOfMeasure,
+                costPrice: costPrice,
+                sellingPrice: sellingPrice,
+                isActive: isActive,
               ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.of(dialogContext).pop(),
-                  child: const Text('Cancel'),
-                ),
-                ElevatedButton(
-                  onPressed: () {
-                    if (!formKey.currentState!.validate()) return;
-                    final costPrice = int.parse(costController.text.trim());
-                    final sellingPrice =
-                        int.parse(sellingController.text.trim());
-
-                    if (existing == null) {
-                      bloc.add(
-                        CreateProductRequested(
-                          sku: skuController.text.trim(),
-                          name: nameController.text.trim(),
-                          description: descController.text.trim(),
-                          categoryID: categoryIdController.text.trim(),
-                          unitOfMeasure: unitController.text.trim(),
-                          costPrice: costPrice,
-                          sellingPrice: sellingPrice,
-                          isActive: isActive,
-                        ),
-                      );
-                    } else {
-                      bloc.add(
-                        UpdateProductRequested(
-                          id: existing.id,
-                          sku: skuController.text.trim(),
-                          name: nameController.text.trim(),
-                          description: descController.text.trim(),
-                          categoryID: categoryIdController.text.trim(),
-                          unitOfMeasure: unitController.text.trim(),
-                          costPrice: costPrice,
-                          sellingPrice: sellingPrice,
-                          isActive: isActive,
-                        ),
-                      );
-                    }
-                    Navigator.of(dialogContext).pop();
-                  },
-                  child: Text(existing == null ? 'Create' : 'Save'),
-                ),
-              ],
             );
-          },
-        );
-      },
+          } else {
+            bloc.add(
+              UpdateProductRequested(
+                id: existing.id,
+                sku: sku,
+                name: name,
+                description: description,
+                categoryID: categoryID,
+                unitOfMeasure: unitOfMeasure,
+                costPrice: costPrice,
+                sellingPrice: sellingPrice,
+                isActive: isActive,
+              ),
+            );
+          }
+        },
+      ),
     );
-
-    skuController.dispose();
-    nameController.dispose();
-    descController.dispose();
-    categoryIdController.dispose();
-    unitController.dispose();
-    costController.dispose();
-    sellingController.dispose();
   }
 
   @override
@@ -256,6 +145,165 @@ class _ProductPageState extends State<ProductPage> {
           );
         },
       ),
+    );
+  }
+}
+
+class _ProductFormDialog extends StatefulWidget {
+  final ProductEntity? existing;
+  final void Function({
+    required String sku,
+    required String name,
+    required String description,
+    required String categoryID,
+    required String unitOfMeasure,
+    required int costPrice,
+    required int sellingPrice,
+    required bool isActive,
+  }) onSubmit;
+
+  const _ProductFormDialog({
+    required this.existing,
+    required this.onSubmit,
+  });
+
+  @override
+  State<_ProductFormDialog> createState() => _ProductFormDialogState();
+}
+
+class _ProductFormDialogState extends State<_ProductFormDialog> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _skuController;
+  late final TextEditingController _nameController;
+  late final TextEditingController _descController;
+  late final TextEditingController _categoryIdController;
+  late final TextEditingController _unitController;
+  late final TextEditingController _costController;
+  late final TextEditingController _sellingController;
+  late bool _isActive;
+
+  @override
+  void initState() {
+    super.initState();
+    final existing = widget.existing;
+    _skuController = TextEditingController(text: existing?.sku ?? '');
+    _nameController = TextEditingController(text: existing?.name ?? '');
+    _descController = TextEditingController(text: existing?.description ?? '');
+    _categoryIdController = TextEditingController(
+      text: existing?.categoryID ?? '',
+    );
+    _unitController = TextEditingController(
+      text: existing?.unitOfMeasure ?? 'pcs',
+    );
+    _costController = TextEditingController(
+      text: existing?.costPrice.toString() ?? '0',
+    );
+    _sellingController = TextEditingController(
+      text: existing?.sellingPrice.toString() ?? '0',
+    );
+    _isActive = existing?.isActive ?? true;
+  }
+
+  @override
+  void dispose() {
+    _skuController.dispose();
+    _nameController.dispose();
+    _descController.dispose();
+    _categoryIdController.dispose();
+    _unitController.dispose();
+    _costController.dispose();
+    _sellingController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isNew = widget.existing == null;
+    return AlertDialog(
+      title: Text(isNew ? 'New Product' : 'Edit Product'),
+      content: Form(
+        key: _formKey,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                controller: _skuController,
+                decoration: const InputDecoration(labelText: 'SKU'),
+                validator: (v) =>
+                    v == null || v.trim().isEmpty ? 'Required' : null,
+              ),
+              TextFormField(
+                controller: _nameController,
+                decoration: const InputDecoration(labelText: 'Name'),
+                validator: (v) =>
+                    v == null || v.trim().isEmpty ? 'Required' : null,
+              ),
+              TextFormField(
+                controller: _descController,
+                decoration: const InputDecoration(labelText: 'Description'),
+              ),
+              TextFormField(
+                controller: _categoryIdController,
+                decoration: const InputDecoration(labelText: 'Category ID'),
+                validator: (v) =>
+                    v == null || v.trim().isEmpty ? 'Required' : null,
+              ),
+              TextFormField(
+                controller: _unitController,
+                decoration: const InputDecoration(labelText: 'Unit of Measure'),
+                validator: (v) =>
+                    v == null || v.trim().isEmpty ? 'Required' : null,
+              ),
+              TextFormField(
+                controller: _costController,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(labelText: 'Cost Price'),
+                validator: (v) => int.tryParse(v?.trim() ?? '') == null
+                    ? 'Must be an integer'
+                    : null,
+              ),
+              TextFormField(
+                controller: _sellingController,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(labelText: 'Selling Price'),
+                validator: (v) => int.tryParse(v?.trim() ?? '') == null
+                    ? 'Must be an integer'
+                    : null,
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Active'),
+                value: _isActive,
+                onChanged: (value) => setState(() => _isActive = value),
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        ElevatedButton(
+          onPressed: () {
+            if (!_formKey.currentState!.validate()) return;
+            widget.onSubmit(
+              sku: _skuController.text.trim(),
+              name: _nameController.text.trim(),
+              description: _descController.text.trim(),
+              categoryID: _categoryIdController.text.trim(),
+              unitOfMeasure: _unitController.text.trim(),
+              costPrice: int.parse(_costController.text.trim()),
+              sellingPrice: int.parse(_sellingController.text.trim()),
+              isActive: _isActive,
+            );
+            Navigator.of(context).pop();
+          },
+          child: Text(isNew ? 'Create' : 'Save'),
+        ),
+      ],
     );
   }
 }
