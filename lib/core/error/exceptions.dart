@@ -13,3 +13,7 @@ class CacheException implements Exception {
 class InvalidCredentialsException implements Exception {
   const InvalidCredentialsException();
 }
+
+class AuthCancelledException implements Exception {
+  const AuthCancelledException();
+}

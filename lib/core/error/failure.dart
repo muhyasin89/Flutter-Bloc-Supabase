@@ -20,3 +20,7 @@ class CacheFailure extends Failure {
 class InvalidCredentialFailure extends Failure {
   const InvalidCredentialFailure([super.message = 'Invalid credentials']);
 }
+
+class AuthCancelledFailure extends Failure {
+  const AuthCancelledFailure([super.message = 'Sign-in cancelled']);
+}

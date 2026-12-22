@@ -2,6 +2,7 @@ import 'package:dartz/dartz.dart';
 import 'package:pacak/core/error/failure.dart';
 import 'package:pacak/features/auth/data/datasources/auth_local_datasources.dart';
 import 'package:pacak/features/auth/data/datasources/auth_remote_datasource.dart';
+import 'package:pacak/features/auth/data/models/user_model.dart';
 import 'package:pacak/features/auth/domain/entity/user_entity.dart';
 import 'package:pacak/features/auth/domain/repository/auth_repository.dart';
 
@@ -27,7 +28,7 @@ class AuthRepositoryImpl implements AuthRepository {
       final cachedUser = await authLocalDataSource.getCacheUser();
       return Right(cachedUser);
     } catch (e) {
-      return Left(CacheFailure());
+      return Left(CacheFailure(e.toString()));
     }
   }
 
@@ -36,7 +37,7 @@ class AuthRepositoryImpl implements AuthRepository {
     try {
       return Right(authRemoteDataSource.hasActiveSession());
     } catch (e) {
-      return Left(CacheFailure());
+      return Left(CacheFailure(e.toString()));
     }
   }
 
@@ -45,8 +46,19 @@ class AuthRepositoryImpl implements AuthRepository {
     required String email,
     required String password,
   }) async {
+    return _authenticate(() => authRemoteDataSource.login(email, password));
+  }
+
+  @override
+  Future<Either<Failure, UserEntity>> loginWithGoogle() async {
+    return _authenticate(() => authRemoteDataSource.loginWithGoogle());
+  }
+
+  Future<Either<Failure, UserEntity>> _authenticate(
+    Future<UserModel> Function() signIn,
+  ) async {
     try {
-      final user = await authRemoteDataSource.login(email, password);
+      final user = await signIn();
       final accessToken = authRemoteDataSource.getAccessToken();
       if (accessToken != null) {
         await authLocalDataSource.cacheToken(accessToken);
@@ -54,12 +66,14 @@ class AuthRepositoryImpl implements AuthRepository {
       await authLocalDataSource.cachedUser(user);
 
       return Right(user);
+    } on AuthCancelledException {
+      return const Left(AuthCancelledFailure());
     } on InvalidCredentialsException {
-      return Left(InvalidCredentialFailure());
-    } on ServerException {
-      return Left(ServerFailure());
+      return const Left(InvalidCredentialFailure());
+    } on ServerException catch (e) {
+      return Left(ServerFailure(e.message));
     } catch (e) {
-      return Left(ServerFailure());
+      return Left(ServerFailure(e.toString()));
     }
   }
 
@@ -70,7 +84,7 @@ class AuthRepositoryImpl implements AuthRepository {
       await authLocalDataSource.clearToken();
       return const Right(null);
     } catch (e) {
-      return Left(ServerFailure());
+      return Left(ServerFailure(e.toString()));
     }
   }
 }
