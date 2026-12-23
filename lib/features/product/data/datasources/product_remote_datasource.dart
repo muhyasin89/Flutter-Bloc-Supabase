@@ -3,6 +3,7 @@ import 'package:pacak/features/product/data/models/product_models.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 abstract class ProductRemoteDatasource {
+  String get currentUserId;
   Future<List<ProductModel>> getProducts();
   Future<ProductModel> getProductById(String id);
   Future<ProductModel> createProduct(Map<String, dynamic> payload);
@@ -19,6 +20,9 @@ class ProductRemoteDataSourceImpl implements ProductRemoteDatasource {
           tableName: 'products',
           fromJson: ProductModel.fromSupabase,
         );
+
+  @override
+  String get currentUserId => _crud.requireUserId();
 
   @override
   Future<List<ProductModel>> getProducts() => _crud.getAll();

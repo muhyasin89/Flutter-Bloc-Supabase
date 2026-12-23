@@ -4,6 +4,7 @@ import 'package:pacak/features/category/domain/entity/category_entity.dart';
 class CategoryModel extends CategoryEntity {
   const CategoryModel({
     required super.id,
+    super.userId,
     required super.name,
     required super.description,
     super.parentID,
@@ -19,6 +20,7 @@ class CategoryModel extends CategoryEntity {
   factory CategoryModel.fromJson(Map<String, dynamic> json) {
     return CategoryModel(
       id: json['id'].toString(),
+      userId: json['user_id']?.toString(),
       name: (json['name'] as String?) ?? '',
       description: (json['description'] as String?) ?? '',
       parentID: (json['parent_id'] ?? json['parentId']) as int?,
@@ -31,6 +33,7 @@ class CategoryModel extends CategoryEntity {
   Map<String, dynamic> toJson({bool includeId = true}) {
     return {
       if (includeId && id.isNotEmpty) 'id': id,
+      if (userId != null) 'user_id': userId,
       'name': name,
       'description': description,
       'parent_id': parentID,

@@ -34,6 +34,7 @@ class CategoryRepositoryImpl implements CategoryRepository {
         'parent_id': parentID,
         'created_at': now,
         'updated_at': now,
+        'user_id': remoteDataSource.currentUserId,
       }),
     );
   }

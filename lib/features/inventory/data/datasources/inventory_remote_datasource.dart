@@ -3,6 +3,7 @@ import 'package:pacak/features/inventory/data/models/inventory_models.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 abstract class InventoryRemoteDatasource {
+  String get currentUserId;
   Future<List<InventoryModel>> getInventoryItems();
   Future<InventoryModel> getInventoryById(String id);
   Future<InventoryModel> createInventory(Map<String, dynamic> payload);
@@ -22,6 +23,9 @@ class InventoryRemoteDataSourceImpl implements InventoryRemoteDatasource {
           tableName: 'inventory',
           fromJson: InventoryModel.fromSupabase,
         );
+
+  @override
+  String get currentUserId => _crud.requireUserId();
 
   @override
   Future<List<InventoryModel>> getInventoryItems() => _crud.getAll();

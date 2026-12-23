@@ -25,6 +25,11 @@ import 'package:pacak/features/product/data/repositories/product_repository_impl
 import 'package:pacak/features/product/domain/repository/product_repository.dart';
 import 'package:pacak/features/product/domain/usecase/product_usecase.dart';
 import 'package:pacak/features/product/presentation/bloc/product_bloc.dart';
+import 'package:pacak/features/warehouse/data/datasources/warehouse_remote_datasource.dart';
+import 'package:pacak/features/warehouse/data/repositories/warehouse_repository_impl.dart';
+import 'package:pacak/features/warehouse/domain/repository/warehouse_repository.dart';
+import 'package:pacak/features/warehouse/domain/usecase/warehouse_usecase.dart';
+import 'package:pacak/features/warehouse/presentation/bloc/warehouse_bloc.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -123,6 +128,27 @@ Future<void> init() async {
   );
   sl.registerLazySingleton<InventoryRemoteDatasource>(
     () => InventoryRemoteDataSourceImpl(supabaseClient: sl()),
+  );
+
+  // Warehouse
+  sl.registerFactory(
+    () => WarehouseBloc(
+      getWarehousesUsecase: sl(),
+      createWarehouseUsecase: sl(),
+      updateWarehouseUsecase: sl(),
+      deleteWarehouseUsecase: sl(),
+    ),
+  );
+  sl.registerLazySingleton(() => GetWarehousesUsecase(repository: sl()));
+  sl.registerLazySingleton(() => GetWarehouseByIdUsecase(repository: sl()));
+  sl.registerLazySingleton(() => CreateWarehouseUsecase(repository: sl()));
+  sl.registerLazySingleton(() => UpdateWarehouseUsecase(repository: sl()));
+  sl.registerLazySingleton(() => DeleteWarehouseUsecase(repository: sl()));
+  sl.registerLazySingleton<WarehouseRepository>(
+    () => WarehouseRepositoryImpl(remoteDataSource: sl()),
+  );
+  sl.registerLazySingleton<WarehouseRemoteDatasource>(
+    () => WarehouseRemoteDataSourceImpl(supabaseClient: sl()),
   );
 
   // External

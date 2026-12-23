@@ -71,8 +71,14 @@ class HomePage extends StatelessWidget {
                     const SizedBox(height: 12),
                     ElevatedButton.icon(
                       onPressed: () => context.push('/inventory'),
-                      icon: const Icon(Icons.warehouse_outlined),
+                      icon: const Icon(Icons.inventory_outlined),
                       label: const Text('Inventory'),
+                    ),
+                    const SizedBox(height: 12),
+                    ElevatedButton.icon(
+                      onPressed: () => context.push('/warehouses'),
+                      icon: const Icon(Icons.warehouse_outlined),
+                      label: const Text('Warehouses'),
                     ),
                   ],
                 ),

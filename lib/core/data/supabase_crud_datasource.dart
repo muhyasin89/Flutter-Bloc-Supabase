@@ -12,6 +12,14 @@ class SupabaseCrudDataSource<T> {
     required this.fromJson,
   });
 
+  String requireUserId() {
+    final userId = supabaseClient.auth.currentUser?.id;
+    if (userId == null || userId.isEmpty) {
+      throw const ServerException('User not authenticated');
+    }
+    return userId;
+  }
+
   Future<List<T>> getAll() async {
     try {
       final rows = await supabaseClient

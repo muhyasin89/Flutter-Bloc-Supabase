@@ -2,6 +2,7 @@ import 'package:equatable/equatable.dart';
 
 class CategoryEntity extends Equatable {
   final String id;
+  final String? userId;
   final String name;
   final String description;
   final int? parentID;
@@ -11,6 +12,7 @@ class CategoryEntity extends Equatable {
 
   const CategoryEntity({
     required this.id,
+    this.userId,
     required this.name,
     required this.description,
     this.parentID,
@@ -22,6 +24,7 @@ class CategoryEntity extends Equatable {
   @override
   List<Object?> get props => [
         id,
+        userId,
         name,
         description,
         parentID,

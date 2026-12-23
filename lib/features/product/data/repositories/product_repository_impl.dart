@@ -44,6 +44,7 @@ class ProductRepositoryImpl implements ProductRepository {
         'is_active': isActive,
         'created_at': now,
         'updated_at': now,
+        'user_id': remoteDataSource.currentUserId,
       }),
     );
   }

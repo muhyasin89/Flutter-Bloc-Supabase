@@ -4,6 +4,7 @@ import 'package:pacak/features/product/domain/entity/product_entity.dart';
 class ProductModel extends ProductEntity {
   const ProductModel({
     required super.id,
+    super.userId,
     required super.sku,
     required super.name,
     required super.description,
@@ -24,6 +25,7 @@ class ProductModel extends ProductEntity {
   factory ProductModel.fromJson(Map<String, dynamic> json) {
     return ProductModel(
       id: json['id'].toString(),
+      userId: json['user_id']?.toString(),
       sku: (json['sku'] as String?) ?? '',
       name: (json['name'] as String?) ?? '',
       description: (json['description'] as String?) ?? '',
@@ -41,6 +43,7 @@ class ProductModel extends ProductEntity {
   Map<String, dynamic> toJson({bool includeId = true}) {
     return {
       if (includeId && id.isNotEmpty) 'id': id,
+      if (userId != null) 'user_id': userId,
       'sku': sku,
       'name': name,
       'description': description,

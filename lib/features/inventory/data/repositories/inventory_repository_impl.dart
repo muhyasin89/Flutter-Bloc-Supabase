@@ -38,6 +38,7 @@ class InventoryRepositoryImpl implements InventoryRepository {
         'reorder_level': reorderLevel,
         'created_at': now,
         'updated_at': now,
+        'user_id': remoteDataSource.currentUserId,
       }),
     );
   }

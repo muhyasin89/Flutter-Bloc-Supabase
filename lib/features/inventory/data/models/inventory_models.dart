@@ -4,6 +4,7 @@ import 'package:pacak/features/inventory/domain/entity/inventory_entity.dart';
 class InventoryModel extends InventoryEntity {
   const InventoryModel({
     required super.id,
+    super.userId,
     required super.productId,
     required super.warehouseId,
     super.qualityOnHand,
@@ -21,6 +22,7 @@ class InventoryModel extends InventoryEntity {
   factory InventoryModel.fromJson(Map<String, dynamic> json) {
     return InventoryModel(
       id: json['id'].toString(),
+      userId: json['user_id']?.toString(),
       productId: (json['product_id'] as num).toInt(),
       warehouseId: (json['warehouse_id'] as num).toInt(),
       qualityOnHand: json['quality_on_hand']?.toString(),
@@ -35,6 +37,7 @@ class InventoryModel extends InventoryEntity {
   Map<String, dynamic> toJson({bool includeId = true}) {
     return {
       if (includeId && id.isNotEmpty) 'id': id,
+      if (userId != null) 'user_id': userId,
       'product_id': productId,
       'warehouse_id': warehouseId,
       'quality_on_hand': qualityOnHand,

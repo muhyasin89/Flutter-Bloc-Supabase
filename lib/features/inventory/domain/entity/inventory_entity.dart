@@ -2,6 +2,7 @@ import 'package:equatable/equatable.dart';
 
 class InventoryEntity extends Equatable {
   final String id;
+  final String? userId;
   final int productId;
   final int warehouseId;
   final String? qualityOnHand;
@@ -13,6 +14,7 @@ class InventoryEntity extends Equatable {
 
   const InventoryEntity({
     required this.id,
+    this.userId,
     required this.createdAt,
     required this.updatedAt,
     this.deletedAt,
@@ -26,6 +28,7 @@ class InventoryEntity extends Equatable {
   @override
   List<Object?> get props => [
         id,
+        userId,
         productId,
         warehouseId,
         qualityOnHand,

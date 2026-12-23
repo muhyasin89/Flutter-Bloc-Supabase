@@ -3,6 +3,7 @@ import 'package:pacak/features/category/data/models/category_models.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 abstract class CategoryRemoteDatasource {
+  String get currentUserId;
   Future<List<CategoryModel>> getCategories();
   Future<CategoryModel> getCategoryById(String id);
   Future<CategoryModel> createCategory(Map<String, dynamic> payload);
@@ -19,6 +20,9 @@ class CategoryRemoteDataSourceImpl implements CategoryRemoteDatasource {
           tableName: 'categories',
           fromJson: CategoryModel.fromSupabase,
         );
+
+  @override
+  String get currentUserId => _crud.requireUserId();
 
   @override
   Future<List<CategoryModel>> getCategories() => _crud.getAll();
