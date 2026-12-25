@@ -8,6 +8,8 @@ class InventoryEntity extends Equatable {
   final String? qualityOnHand;
   final String? qualityReserve;
   final String? reorderLevel;
+  final int serverVersion;
+  final bool isDeleted;
   final DateTime createdAt;
   final DateTime updatedAt;
   final DateTime? deletedAt;
@@ -23,6 +25,8 @@ class InventoryEntity extends Equatable {
     this.qualityOnHand,
     this.qualityReserve,
     this.reorderLevel,
+    this.serverVersion = 0,
+    this.isDeleted = false,
   });
 
   @override
@@ -34,6 +38,8 @@ class InventoryEntity extends Equatable {
         qualityOnHand,
         qualityReserve,
         reorderLevel,
+        serverVersion,
+        isDeleted,
         createdAt,
         updatedAt,
         deletedAt,

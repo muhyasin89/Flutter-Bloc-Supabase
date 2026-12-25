@@ -5,6 +5,14 @@ import 'package:pacak/core/usecases/usecase.dart';
 import 'package:pacak/features/inventory/domain/entity/inventory_entity.dart';
 import 'package:pacak/features/inventory/domain/repository/inventory_repository.dart';
 
+class WatchInventoryItemsUsecase {
+  final InventoryRepository repository;
+
+  WatchInventoryItemsUsecase({required this.repository});
+
+  Stream<List<InventoryEntity>> call() => repository.watchInventoryItems();
+}
+
 class GetInventoryItemsUsecase
     implements Usecase<List<InventoryEntity>, NoParams> {
   final InventoryRepository repository;

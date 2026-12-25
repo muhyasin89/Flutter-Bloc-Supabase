@@ -3,6 +3,8 @@ import 'package:pacak/core/error/failure.dart';
 import 'package:pacak/features/inventory/domain/entity/inventory_entity.dart';
 
 abstract class InventoryRepository {
+  Stream<List<InventoryEntity>> watchInventoryItems();
+
   Future<Either<Failure, List<InventoryEntity>>> getInventoryItems();
 
   Future<Either<Failure, InventoryEntity>> getInventoryById(String id);

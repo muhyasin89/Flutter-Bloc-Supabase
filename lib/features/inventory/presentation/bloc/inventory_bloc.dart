@@ -1,27 +1,37 @@
 import 'dart:async';
 
+import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:pacak/core/usecases/usecase.dart';
+import 'package:pacak/features/inventory/domain/entity/inventory_entity.dart';
 import 'package:pacak/features/inventory/domain/usecase/inventory_usecase.dart';
 import 'package:pacak/features/inventory/presentation/bloc/inventory_event.dart';
 import 'package:pacak/features/inventory/presentation/bloc/inventory_state.dart';
 
 class InventoryBloc extends Bloc<InventoryEvent, InventoryState> {
-  final GetInventoryItemsUsecase getInventoryItemsUsecase;
+  final WatchInventoryItemsUsecase watchInventoryItemsUsecase;
   final CreateInventoryUsecase createInventoryUsecase;
   final UpdateInventoryUsecase updateInventoryUsecase;
   final DeleteInventoryUsecase deleteInventoryUsecase;
 
   InventoryBloc({
-    required this.getInventoryItemsUsecase,
+    required this.watchInventoryItemsUsecase,
     required this.createInventoryUsecase,
     required this.updateInventoryUsecase,
     required this.deleteInventoryUsecase,
   }) : super(const InventoryInitial()) {
-    on<LoadInventoryRequested>(_onLoadInventory);
-    on<CreateInventoryRequested>(_onCreateInventory);
-    on<UpdateInventoryRequested>(_onUpdateInventory);
-    on<DeleteInventoryRequested>(_onDeleteInventory);
+    on<LoadInventoryRequested>(_onLoadInventory, transformer: restartable());
+    on<CreateInventoryRequested>(
+      _onCreateInventory,
+      transformer: sequential(),
+    );
+    on<UpdateInventoryRequested>(
+      _onUpdateInventory,
+      transformer: sequential(),
+    );
+    on<DeleteInventoryRequested>(
+      _onDeleteInventory,
+      transformer: sequential(),
+    );
   }
 
   FutureOr<void> _onLoadInventory(
@@ -29,14 +39,17 @@ class InventoryBloc extends Bloc<InventoryEvent, InventoryState> {
     Emitter<InventoryState> emit,
   ) async {
     emit(const InventoryLoading());
-    await _reloadInventory(emit);
+    await emit.forEach<List<InventoryEntity>>(
+      watchInventoryItemsUsecase(),
+      onData: (items) => InventoryLoaded(items: items),
+      onError: (error, _) => InventoryError(message: error.toString()),
+    );
   }
 
   FutureOr<void> _onCreateInventory(
     CreateInventoryRequested event,
     Emitter<InventoryState> emit,
   ) async {
-    emit(const InventoryLoading());
     final result = await createInventoryUsecase(
       CreateInventoryParams(
         productId: event.productId,
@@ -47,9 +60,9 @@ class InventoryBloc extends Bloc<InventoryEvent, InventoryState> {
       ),
     );
 
-    await result.fold(
-      (failure) async => emit(InventoryError(message: failure.message)),
-      (_) => _reloadInventory(emit, successMessage: 'Inventory created'),
+    result.fold(
+      (failure) => emit(InventoryError(message: failure.message)),
+      (_) {},
     );
   }
 
@@ -57,7 +70,6 @@ class InventoryBloc extends Bloc<InventoryEvent, InventoryState> {
     UpdateInventoryRequested event,
     Emitter<InventoryState> emit,
   ) async {
-    emit(const InventoryLoading());
     final result = await updateInventoryUsecase(
       UpdateInventoryParams(
         id: event.id,
@@ -69,9 +81,9 @@ class InventoryBloc extends Bloc<InventoryEvent, InventoryState> {
       ),
     );
 
-    await result.fold(
-      (failure) async => emit(InventoryError(message: failure.message)),
-      (_) => _reloadInventory(emit, successMessage: 'Inventory updated'),
+    result.fold(
+      (failure) => emit(InventoryError(message: failure.message)),
+      (_) {},
     );
   }
 
@@ -79,25 +91,11 @@ class InventoryBloc extends Bloc<InventoryEvent, InventoryState> {
     DeleteInventoryRequested event,
     Emitter<InventoryState> emit,
   ) async {
-    emit(const InventoryLoading());
     final result = await deleteInventoryUsecase(event.id);
 
-    await result.fold(
-      (failure) async => emit(InventoryError(message: failure.message)),
-      (_) => _reloadInventory(emit, successMessage: 'Inventory deleted'),
-    );
-  }
-
-  Future<void> _reloadInventory(
-    Emitter<InventoryState> emit, {
-    String? successMessage,
-  }) async {
-    final result = await getInventoryItemsUsecase(NoParams());
     result.fold(
       (failure) => emit(InventoryError(message: failure.message)),
-      (items) => emit(
-        InventoryLoaded(items: items, message: successMessage),
-      ),
+      (_) {},
     );
   }
 }

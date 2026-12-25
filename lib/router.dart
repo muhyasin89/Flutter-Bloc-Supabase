@@ -14,6 +14,7 @@ import 'package:pacak/features/inventory/presentation/bloc/inventory_bloc.dart';
 import 'package:pacak/features/inventory/presentation/pages/inventory_page.dart';
 import 'package:pacak/features/product/presentation/bloc/product_bloc.dart';
 import 'package:pacak/features/product/presentation/pages/product_page.dart';
+import 'package:pacak/features/sync/presentation/bloc/sync_bloc.dart';
 import 'package:pacak/features/warehouse/presentation/bloc/warehouse_bloc.dart';
 import 'package:pacak/features/warehouse/presentation/pages/warehouse_page.dart';
 import 'package:pacak/injection_container.dart' as di;
@@ -72,8 +73,11 @@ class AppRouter {
       ),
       GoRoute(
         path: '/inventory',
-        builder: (context, state) => BlocProvider(
-          create: (_) => di.sl<InventoryBloc>(),
+        builder: (context, state) => MultiBlocProvider(
+          providers: [
+            BlocProvider(create: (_) => di.sl<InventoryBloc>()),
+            BlocProvider(create: (_) => di.sl<SyncBloc>()),
+          ],
           child: const InventoryPage(),
         ),
       ),

@@ -1,5 +1,7 @@
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:get_it/get_it.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:pacak/core/database/app_database.dart';
 import 'package:pacak/features/auth/data/datasources/auth_local_datasources.dart';
 import 'package:pacak/features/auth/data/datasources/auth_remote_datasource.dart';
 import 'package:pacak/features/auth/data/repositories/auth_repository_impl.dart';
@@ -25,6 +27,8 @@ import 'package:pacak/features/product/data/repositories/product_repository_impl
 import 'package:pacak/features/product/domain/repository/product_repository.dart';
 import 'package:pacak/features/product/domain/usecase/product_usecase.dart';
 import 'package:pacak/features/product/presentation/bloc/product_bloc.dart';
+import 'package:pacak/features/sync/data/sync_engine.dart';
+import 'package:pacak/features/sync/presentation/bloc/sync_bloc.dart';
 import 'package:pacak/features/warehouse/data/datasources/warehouse_remote_datasource.dart';
 import 'package:pacak/features/warehouse/data/repositories/warehouse_repository_impl.dart';
 import 'package:pacak/features/warehouse/domain/repository/warehouse_repository.dart';
@@ -109,25 +113,43 @@ Future<void> init() async {
     () => ProductRemoteDataSourceImpl(supabaseClient: sl()),
   );
 
-  // Inventory
+  // Inventory (Offline-First Transactional Outbox)
   sl.registerFactory(
     () => InventoryBloc(
-      getInventoryItemsUsecase: sl(),
+      watchInventoryItemsUsecase: sl(),
       createInventoryUsecase: sl(),
       updateInventoryUsecase: sl(),
       deleteInventoryUsecase: sl(),
     ),
   );
+  sl.registerLazySingleton(() => WatchInventoryItemsUsecase(repository: sl()));
   sl.registerLazySingleton(() => GetInventoryItemsUsecase(repository: sl()));
   sl.registerLazySingleton(() => GetInventoryByIdUsecase(repository: sl()));
   sl.registerLazySingleton(() => CreateInventoryUsecase(repository: sl()));
   sl.registerLazySingleton(() => UpdateInventoryUsecase(repository: sl()));
   sl.registerLazySingleton(() => DeleteInventoryUsecase(repository: sl()));
   sl.registerLazySingleton<InventoryRepository>(
-    () => InventoryRepositoryImpl(remoteDataSource: sl()),
+    () => InventoryRepositoryImpl(
+      database: sl(),
+      remoteDataSource: sl(),
+    ),
   );
   sl.registerLazySingleton<InventoryRemoteDatasource>(
     () => InventoryRemoteDataSourceImpl(supabaseClient: sl()),
+  );
+
+  // Sync Engine
+  sl.registerLazySingleton(
+    () => SyncEngine(
+      database: sl(),
+      remoteDataSource: sl(),
+    ),
+  );
+  sl.registerFactory(
+    () => SyncBloc(
+      syncEngine: sl(),
+      connectivity: sl(),
+    ),
   );
 
   // Warehouse
@@ -151,7 +173,9 @@ Future<void> init() async {
     () => WarehouseRemoteDataSourceImpl(supabaseClient: sl()),
   );
 
-  // External
+  // External & Database
+  sl.registerLazySingleton<AppDatabase>(AppDatabase.defaults);
+  sl.registerLazySingleton<Connectivity>(Connectivity.new);
   sl.registerLazySingleton<SupabaseClient>(() => Supabase.instance.client);
   sl.registerLazySingleton<GoogleSignIn>(() => GoogleSignIn.instance);
   final sharedPreferences = await SharedPreferences.getInstance();
